@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GMAT Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--mute:light-dark(#5d5d58,#a6a59f);--plane:light-dark(#ecece8,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--ok:light-dark(#1f7a3d,#6fd08e);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:10px 20px;border:1.5px solid var(--ink);background:var(--bg);border-radius:4px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:15px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.hidden{display:none!important}
+.mute{color:var(--mute)}
+.err{color:var(--bad);min-height:1.6em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{border-bottom:1.5px solid var(--ink)}
+header .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.mark{width:14px;height:14px;background:var(--acc);border:1.5px solid var(--ink)}
+header h1{font-size:19px}
+#who{margin-left:auto;font-size:15px;color:var(--mute);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#who b{color:var(--ink);font-weight:600}
+.linkbtn{background:none;border:0;padding:0;text-decoration:underline;color:var(--mute);font-size:15px}
+
+/* login */
+#login{padding-block:clamp(48px,10vh,120px)}
+#login .box{max-width:440px}
+#login .lead{font-size:clamp(32px,4.4vw,46px);margin-bottom:12px}
+#login label{display:block;font-weight:600;margin:28px 0 8px;font-size:15px}
+#code{width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+#login .btn{width:100%;margin-top:14px}
+
+/* setup */
+#setup{padding-block:clamp(24px,4vw,48px)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:26px}
+.tab{min-height:48px;padding:8px 16px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);text-align:left;line-height:1.2}
+.tab small{display:block;color:var(--mute);font-size:13px}
+.tab[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.tab[aria-pressed=true] small{color:inherit;opacity:.75}
+.tab:disabled{opacity:.45;cursor:default}
+fieldset{border:0;margin:0 0 24px;padding:0}
+legend{font-weight:600;margin-bottom:10px;font-size:15px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.chip{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 14px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);text-align:left}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--plane)}
+.chip .box{width:18px;height:18px;border:1.5px solid var(--ink);border-radius:50%;flex:none;display:grid;place-items:center}
+.chip[aria-pressed=true] .box{background:var(--acc)}
+.chip[aria-pressed=true] .box::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.chip .n{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.panel{background:var(--plane);padding:clamp(20px,3vw,30px);border-radius:6px;align-self:start;position:sticky;top:16px}
+.panel h2{font-size:22px;margin-bottom:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.seg button{border:0;background:var(--bg);min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--mute);margin:0 0 16px}
+.fld{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.fld label{flex:1;font-size:15px;font-weight:600}
+.fld input{width:90px;min-height:42px;padding:6px 10px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
+#startBtn{width:100%}
+.usage{margin-top:14px;font-size:14px;color:var(--mute)}
+.meter{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.resume{border:1.5px solid var(--ink);background:color-mix(in srgb,var(--acc) 35%,var(--bg));padding:14px 18px;border-radius:4px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.resume p{margin:0;flex:1}
+#hist{margin-top:34px}
+#hist h3{font-size:17px;margin-bottom:10px}
+.hrow{display:flex;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px;flex-wrap:wrap}
+.hrow .s{font-weight:600;font-variant-numeric:tabular-nums}
+.hrow .sp{flex:1}
+
+/* quiz */
+#quiz{padding-block:clamp(16px,3vw,32px) 60px}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;font-size:15px}
+.prog{flex:1 1 180px;height:6px;background:var(--plane);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);width:0;transition:width .3s}
+.tag{padding:3px 10px;border:1.5px solid var(--line);border-radius:999px;font-size:14px;white-space:nowrap}
+#timer{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#timer.low{color:var(--bad)}
+.qa{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.qa.split{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+@media(max-width:860px){.qa.split{grid-template-columns:minmax(0,1fr)}.qa.split .passage{position:static;max-height:42vh}}
+.passage{background:var(--plane);padding:22px;border-radius:6px;max-height:78vh;overflow:auto;position:sticky;top:12px;font-size:16.5px}
+.passage p{margin:0 0 1em}.passage .pnote{font-size:14px;color:var(--mute);font-style:italic}
+.passage mark{background:color-mix(in srgb,var(--acc) 75%,transparent);color:inherit;padding:0 2px}
+.qcol{position:relative}
+.wm{font-size:12px;color:var(--mute);opacity:.75;letter-spacing:.04em;margin-bottom:8px;user-select:none}
+.qcol::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--wmimg);background-repeat:repeat;opacity:.05}
+.stem{font-size:19px;line-height:1.6;max-width:72ch;margin:0 0 22px}
+.stem b{background:linear-gradient(transparent 62%,color-mix(in srgb,var(--acc) 70%,transparent) 0)}
+.stem p{margin:0 0 .8em}
+.katex{font-size:1.05em}
+.opts{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-width:76ch}
+.opt{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);min-height:48px}
+.opt .l{flex:none;width:28px;height:28px;border:1.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px}
+.opt[aria-checked=true]{border-color:var(--ink)}.opt[aria-checked=true] .l{background:var(--ink);color:var(--bg)}
+.opt.right{border-color:var(--ok)}.opt.right .l{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.opt.wrong{border-color:var(--bad)}.opt.wrong .l{background:var(--bad);border-color:var(--bad);color:var(--bg)}
+.opt:disabled{cursor:default}
+.expl{margin-top:22px;max-width:76ch;border-left:4px solid var(--acc);padding:4px 0 4px 18px}
+.expl h3{font-size:17px;margin-bottom:6px}.expl p{margin:0 0 .8em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px;align-items:center}
+.nav .sp{flex:1}
+.flag[aria-pressed=true]{background:var(--acc);color:#111;border-color:#111}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}
+.dot{width:34px;height:34px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);font-size:13px;font-variant-numeric:tabular-nums;padding:0}
+.dot.ans{background:var(--plane);border-color:var(--mute)}
+.dot.cur{border-color:var(--ink);border-width:2.5px}
+.dot.flg{box-shadow:inset 0 -5px 0 var(--acc)}
+.dot:disabled{opacity:.35;cursor:default}
+
+/* results */
+#results{padding-block:clamp(24px,4vw,48px) 60px}
+.score{display:flex;gap:clamp(20px,4vw,56px);flex-wrap:wrap;align-items:flex-end;margin:12px 0 30px}
+.score .big{font-size:clamp(48px,7vw,72px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.score .lbl{font-size:14px;color:var(--mute)}
+.ritem{border-top:1px solid var(--line);padding:12px 0}
+.ritem>button{display:flex;gap:14px;align-items:baseline;width:100%;background:none;border:0;padding:4px 0;text-align:left}
+.ritem .num{font-variant-numeric:tabular-nums;width:2.2em;flex:none;font-weight:600}
+.ritem .st{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ritem .res{flex:none;font-weight:600;font-size:15px}
+.ritem .body{padding:14px 0 6px}
+.ritem .body .passage{position:static;max-height:50vh;margin-bottom:18px}
+details.ps{margin-bottom:14px}details.ps summary{cursor:pointer;font-weight:600;font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="mark"></span><h1>GMAT Practice</h1>
+ <div id="who" class="hidden"><span id="whoName"></span><button class="linkbtn" id="homeBtn" type="button">Home</button><button class="linkbtn" id="logoutBtn" type="button">Sign out</button></div>
+</div></header>
+
+<section id="login" class="wrap">
+ <div class="box">
+  <h2 class="lead">Enter your access code</h2>
+  <p class="mute">Use the personal code you received from your tutor.</p>
+  <label for="code">Access code</label>
+  <input id="code" autocomplete="off" spellcheck="false" placeholder="GM-XXXX-XXXX">
+  <button class="btn pri" id="loginBtn" type="button">Continue</button>
+  <p class="err" id="loginErr"></p>
+ </div>
+</section>
+
+<section id="setup" class="wrap hidden">
+ <div id="resumeBox" class="resume hidden"><p id="resumeTxt"></p><button class="btn pri sm" id="resumeBtn" type="button">Resume test</button></div>
+ <div class="grid">
+  <div>
+   <div class="tabs" id="tabs" role="group" aria-label="Section"></div>
+   <fieldset><legend>Question type</legend><div class="cats" id="cats"></div></fieldset>
+   <fieldset><legend>Difficulty</legend><div class="cats" id="diffs"></div><p class="note" id="diffNote" style="margin-top:8px"></p></fieldset>
+   <div id="hist"></div>
+  </div>
+  <aside class="panel">
+   <h2>Session</h2>
+   <div class="seg" role="group" aria-label="Mode"><button type="button" data-m="practice" aria-pressed="true">Practice</button><button type="button" data-m="test" aria-pressed="false">Timed test</button></div>
+   <p class="note" id="modeNote"></p>
+   <div id="testOpts" class="hidden">
+    <div class="fld"><label for="nq">Questions</label><input type="number" id="nq" min="1" max="50" value="10"></div>
+    <div class="fld"><label for="mins">Minutes</label><input type="number" id="mins" min="1" max="180" value="20"></div>
+   </div>
+   <button class="btn pri" id="startBtn" type="button">Start</button>
+   <p class="err" id="setupErr"></p>
+   <div class="usage"><span id="usageTxt"></span><div class="meter"><i id="usageBar"></i></div></div>
+  </aside>
+ </div>
+</section>
+
+<section id="quiz" class="wrap hidden">
+ <div class="bar"><span id="qpos"></span><div class="prog"><i id="pbar"></i></div><span class="tag hidden" id="qcat"></span><span id="timer"></span></div>
+ <div class="qa" id="qa">
+  <div class="passage hidden" id="passage"></div>
+  <div class="qcol">
+   <div class="wm" id="wm"></div>
+   <div class="stem" id="stem"></div>
+   <ul class="opts" id="opts" role="radiogroup" aria-label="Answer choices"></ul>
+   <div class="expl hidden" id="expl"></div>
+   <div class="nav" id="nav"></div>
+   <p class="err" id="quizErr"></p>
+   <div class="dots hidden" id="dots"></div>
+  </div>
+ </div>
+</section>
+
+<section id="results" class="wrap hidden"></section>
+
+<script>
+/* ====== ΡΥΘΜΙΣΕΙΣ: συμπληρώστε από το Supabase (Project Settings → API Keys) ====== */
+const SUPABASE_URL = 'https://nhzsylmpoukdpciberhw.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_x3g-3k5lVTzuP81pFVs1Tw_3H6N5Cuy';
+/* =================================================================================== */
+
+const SECTIONS = [
+  {id:'PS', name:'Problem Solving'}, {id:'DS', name:'Data Sufficiency'},
+  {id:'CR', name:'Critical Reasoning'}, {id:'RC', name:'Reading Comprehension'},
+  {id:'DI', name:'Data Insights'}];
+const DIFFS = [['','Any'],['easy','Easy'],['medium','Medium'],['hard','Hard']];
+const MIN_PER_Q = {PS:2, DS:2, CR:2, RC:2, DI:2.25};
+const ERR = {
+  INVALID_CODE:'This access code is not valid.', REVOKED:'This access code is no longer active.',
+  EXPIRED:'This access code has expired.', SECTION_NOT_ALLOWED:'This section is not included in your access.',
+  DAILY_LIMIT:'You have reached today’s question limit. It resets at midnight (Greek time).',
+  NO_QUESTIONS:'No questions match these settings.', TIME_UP:'Time is up for this test.',
+  BAD_TEST:'This test could not be found.', BAD_INDEX:'That question is not available yet.',
+  BAD_ATTEMPT:'Something went wrong with this question. Please continue.'};
+
+const $ = id => document.getElementById(id);
+const store = { get(k){try{return sessionStorage.getItem(k)}catch{return null}}, set(k,v){try{sessionStorage.setItem(k,v)}catch{}}, del(k){try{sessionStorage.removeItem(k)}catch{}} };
+
+async function rpc(fn, body){
+  let r;
+  try{
+    r = await fetch(`${SUPABASE_URL.trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'')}/rest/v1/rpc/${fn}`, {method:'POST',
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  }catch(e){ throw new Error('Connection problem. Check your internet connection and try again.'); }
+  const j = await r.json().catch(()=>null);
+  if(!r.ok){ const m = j && j.message; throw new Error(ERR[m] || m || ('Server error '+r.status)); }
+  return j;
+}
+
+/* ---- ασφαλής απόδοση κειμένου: επιτρέπονται μόνο απλές ετικέτες μορφοποίησης ---- */
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function tags(t){ return esc(t).replace(/&lt;(\/?)(b|i|em|strong|u|sup|sub|br)\s*\/?&gt;/gi,'<$1$2>'); }
+function math(src){
+  try{ if(window.katex) return katex.renderToString(src,{throwOnError:false}); }catch(e){}
+  return '<i>'+esc(src)+'</i>';
+}
+/* κείμενο με μαθηματικά: $...$ = LaTeX, \$ = σύμβολο δολαρίου */
+function rich(s){
+  s=String(s??''); let out='', buf='', i=0;
+  while(i<s.length){
+    if(s[i]==='\\' && s[i+1]==='$'){ buf+='$'; i+=2; continue; }
+    if(s[i]==='$'){
+      let j=i+1; while(j<s.length && !(s[j]==='$' && s[j-1]!=='\\')) j++;
+      if(j<s.length){ out+=tags(buf); buf=''; out+=math(s.slice(i+1,j)); i=j+1; continue; }
+    }
+    buf+=s[i]; i++;
+  }
+  return out+tags(buf);
+}
+function plain(s){ return String(s??'').replace(/<[^>]+>/g,'').replace(/\\\$/g,'\u0000').replace(/\$/g,'').replace(/\u0000/g,'$').replace(/\\(times|cdot)/g,'×').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,'$1/$2').replace(/\\[a-zA-Z]+/g,'').replace(/[{}]/g,''); }
+function paras(s){ return String(s??'').split(/\n\s*\n/).map(p=>`<p>${rich(p).replace(/\n/g,'<br>')}</p>`).join(''); }
+
+const S = { me:null, sec:'CR', cat:'', diff:'', mode:'practice', q:null, t0:0,
+            practice:null, test:null, timerId:null, clockOffset:0 };
+
+function show(id){ for(const s of ['login','setup','quiz','results']) $(s).classList.toggle('hidden', s!==id); window.scrollTo(0,0); }
+
+/* ================= LOGIN ================= */
+async function login(code){
+  $('loginErr').textContent=''; $('loginBtn').disabled=true;
+  try{
+    const me = await rpc('login_with_code', {p_code:code});
+    S.me = me; S.clockOffset = me.server_now_ms - Date.now();
+    store.set('gmat_code', me.code);
+    $('who').classList.remove('hidden');
+    $('whoName').innerHTML = `<b>${esc(me.name)}</b> · ${esc(me.code)}`;
+    const wmSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140'><text x='10' y='80' transform='rotate(-18 130 70)' font-family='sans-serif' font-size='14' fill='%23000'>${encodeURIComponent(me.code)}</text></svg>`;
+    document.documentElement.style.setProperty('--wmimg', `url("data:image/svg+xml;utf8,${wmSvg}")`);
+    if(!me.sections.includes(S.sec)) S.sec = SECTIONS.find(s=>me.sections.includes(s.id) && count(s.id)>0)?.id || me.sections[0];
+    renderSetup(); show('setup'); loadHistory();
+  }catch(e){ $('loginErr').textContent = e.message; store.del('gmat_code'); }
+  finally{ $('loginBtn').disabled=false; }
+}
+$('loginBtn').onclick = ()=>{ const c=$('code').value.trim(); if(c) login(c); };
+$('code').addEventListener('keydown', e=>{ if(e.key==='Enter') $('loginBtn').click(); });
+$('logoutBtn').onclick = ()=>{ store.del('gmat_code'); stopTimer(); S.me=null; $('who').classList.add('hidden'); $('code').value=''; show('login'); };
+$('homeBtn').onclick = ()=>{ if(S.test && !S.test.finished && !confirm('Leave the test? The timer keeps running; you can resume from the home page.')) return; stopTimer(); refreshMe(); };
+
+async function refreshMe(){ try{ const me = await rpc('login_with_code',{p_code:S.me.code}); S.me=me; }catch(e){} renderSetup(); show('setup'); loadHistory(); }
+
+/* ================= SETUP ================= */
+function count(sec, cat='', diff=''){
+  return (S.me?.catalog||[]).filter(r=>r.section===sec && (!cat||r.category===cat) && (!diff||r.difficulty===diff)).reduce((a,r)=>a+r.n,0);
+}
+function done(sec, cat='', diff=''){
+  return (S.me?.catalog||[]).filter(r=>r.section===sec && (!cat||r.category===cat) && (!diff||r.difficulty===diff)).reduce((a,r)=>a+r.done,0);
+}
+function renderSetup(){
+  const me=S.me;
+  $('tabs').innerHTML = SECTIONS.map(s=>{
+    const allowed = me.sections.includes(s.id), n = count(s.id);
+    const sub = !allowed ? 'Not included' : n ? `${n} questions` : 'Coming soon';
+    return `<button class="tab" type="button" data-s="${s.id}" aria-pressed="${s.id===S.sec}" ${!allowed||!n?'disabled':''}>${s.name}<small>${sub}</small></button>`;
+  }).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ S.sec=b.dataset.s; S.cat=''; S.diff=''; renderSetup(); });
+
+  const cats = [...new Set(me.catalog.filter(r=>r.section===S.sec).map(r=>r.category))].sort();
+  if(S.cat && !cats.includes(S.cat)) S.cat='';
+  $('cats').innerHTML = [['','All types'],...cats.map(c=>[c,c])].map(([v,l])=>{
+    const n=count(S.sec,v,S.diff), d=done(S.sec,v,S.diff);
+    return `<button class="chip" type="button" data-v="${esc(v)}" aria-pressed="${v===S.cat}" ${n?'':'disabled'}><span class="box"></span>${esc(l)}<span class="n">${d}/${n} done</span></button>`;
+  }).join('');
+  $('cats').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ S.cat=b.dataset.v; renderSetup(); });
+
+  $('diffs').innerHTML = DIFFS.map(([v,l])=>{
+    const n=count(S.sec,S.cat,v);
+    return `<button class="chip" type="button" data-v="${v}" aria-pressed="${v===S.diff}" ${n?'':'disabled'}><span class="box"></span>${l}<span class="n">${n}</span></button>`;
+  }).join('');
+  $('diffs').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ S.diff=b.dataset.v; renderSetup(); });
+  const unrated = count(S.sec,S.cat,'') - DIFFS.slice(1).reduce((a,[v])=>a+count(S.sec,S.cat,v),0);
+  $('diffNote').textContent = unrated>0 ? `${unrated} of these questions have no difficulty rating yet; they appear only under “Any”.` : '';
+
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===S.mode));
+  $('testOpts').classList.toggle('hidden', S.mode!=='test');
+  $('modeNote').textContent = S.mode==='practice'
+    ? (S.sec==='RC' && !S.cat ? 'One question at a time with the answer and explanation after each. Passages are worked through question by question.' : 'One question at a time with the answer and explanation after each.')
+    : 'Timed, like the real exam. You can go back and change answers; results and explanations appear at the end.';
+  const avail = count(S.sec,S.cat,S.diff);
+  $('nq').max = Math.min(50, avail);
+  if(+$('nq').value > avail) $('nq').value = avail;
+  if(!$('mins').dataset.touched) $('mins').value = Math.max(1, Math.round((+$('nq').value||1)*(MIN_PER_Q[S.sec]||2)));
+  $('startBtn').disabled = !avail;
+  $('setupErr').textContent='';
+
+  const left = Math.max(0, me.daily_limit - me.used_today);
+  $('usageTxt').textContent = `Today: ${me.used_today} of ${me.daily_limit} questions used${me.expires_at?` · access until ${new Date(me.expires_at).toLocaleDateString('en-GB')}`:''}`;
+  $('usageBar').style.width = Math.min(100, 100*me.used_today/me.daily_limit)+'%';
+
+  const ot = me.open_test;
+  $('resumeBox').classList.toggle('hidden', !ot);
+  if(ot){
+    const mins = Math.max(0, Math.round((ot.deadline_ms - (Date.now()+S.clockOffset))/60000));
+    $('resumeTxt').textContent = `You have a ${secName(ot.section)} test in progress (${ot.n} questions, about ${mins} min left).`;
+    $('resumeBtn').onclick = ()=>openTest(ot, Math.max(1, ot.served));
+  }
+}
+function secName(id){ return SECTIONS.find(s=>s.id===id)?.name || id; }
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ S.mode=b.dataset.m; renderSetup(); });
+$('nq').oninput = ()=>{ if(!$('mins').dataset.touched) $('mins').value = Math.max(1, Math.round((+$('nq').value||1)*(MIN_PER_Q[S.sec]||2))); };
+$('mins').oninput = ()=>{ $('mins').dataset.touched='1'; };
+
+$('startBtn').onclick = async ()=>{
+  $('setupErr').textContent=''; $('startBtn').disabled=true;
+  try{
+    if(S.mode==='practice'){
+      S.test=null;
+      S.practice = {sec:S.sec, cat:S.cat, diff:S.diff, passage:null, n:0, right:0, log:[]};
+      await practiceNext();
+    }else{
+      const n = Math.max(1, Math.min(+$('nq').value||10, 50)), m = Math.max(1, Math.min(+$('mins').value||20, 180));
+      const t = await rpc('start_test', {p_code:S.me.code, p_section:S.sec, p_category:S.cat||null, p_difficulty:S.diff||null, p_n:n, p_minutes:m});
+      S.clockOffset = t.server_now_ms - Date.now();
+      await openTest(t, 1);
+    }
+  }catch(e){ $('setupErr').textContent=e.message; }
+  finally{ $('startBtn').disabled=false; }
+};
+
+async function loadHistory(){
+  try{
+    const list = await rpc('my_tests', {p_code:S.me.code});
+    if(!list.length){ $('hist').innerHTML=''; return; }
+    $('hist').innerHTML = `<h3>Your recent tests</h3>` + list.slice(0,12).map(t=>
+      `<div class="hrow"><span class="s">${t.correct}/${t.n}</span><span>${secName(t.section)}${t.category?' · '+esc(t.category):''}${t.difficulty?' · '+t.difficulty:''}</span><span class="sp"></span><span class="mute">${new Date(t.started_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}</span><button class="btn sm" type="button" data-id="${t.id}">Review</button></div>`).join('');
+    $('hist').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ try{ showResults(await rpc('test_review',{p_code:S.me.code,p_test_id:b.dataset.id})); }catch(e){ alert(e.message); } });
+  }catch(e){ $('hist').innerHTML=''; }
+}
+
+/* ================= ΚΟΙΝΗ ΑΠΟΔΟΣΗ ΕΡΩΤΗΣΗΣ ================= */
+function renderPassage(p, hl){
+  if(!p){ $('passage').classList.add('hidden'); $('qa').classList.remove('split'); return; }
+  const h = (p.highlights||[]).find(x=>x.id===hl);
+  let html = p.paragraphs.map(t=>{
+    let s = esc(t);
+    if(h){ const ht=esc(h.text); const i=s.indexOf(ht); if(i>=0) s = s.slice(0,i)+'<mark>'+ht+'</mark>'+s.slice(i+ht.length); }
+    return `<p>${s}</p>`;
+  }).join('');
+  if(p.note) html += `<p class="pnote">${esc(p.note)}</p>`;
+  const el=$('passage');
+  const same = el.dataset.pid===p.id && el.dataset.hl===(hl||'');
+  if(!same){ const keep = el.dataset.pid===p.id ? el.scrollTop : 0; el.innerHTML=html; el.scrollTop=keep; el.dataset.pid=p.id; el.dataset.hl=hl||''; }
+  el.classList.remove('hidden'); $('qa').classList.add('split');
+  if(h){ const m=el.querySelector('mark'); if(m) m.scrollIntoView({block:'nearest'}); }
+}
+function renderQuestion(q, chosen, onPick){
+  renderPassage(q.passage, q.highlight);
+  $('wm').textContent = `${S.me.code} · ${S.me.name}`;
+  $('stem').innerHTML = paras(q.stem);
+  const letters = Object.keys(q.options).sort();
+  $('opts').innerHTML = letters.map(L=>`<li><button class="opt" type="button" role="radio" data-l="${L}" aria-checked="${L===chosen}"><span class="l">${L}</span><span>${rich(q.options[L])}</span></button></li>`).join('');
+  $('opts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>onPick(b.dataset.l));
+  $('expl').classList.add('hidden'); $('quizErr').textContent='';
+  if(q.category){ $('qcat').textContent = q.category + (q.difficulty?' · '+q.difficulty:''); $('qcat').classList.remove('hidden'); }
+  else $('qcat').classList.add('hidden');
+  S.t0 = performance.now();
+}
+function markChoice(L){ $('opts').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked', b.dataset.l===L)); }
+
+/* ================= PRACTICE ================= */
+async function practiceNext(){
+  const P=S.practice; let r;
+  if(P.passage){
+    r = await rpc('next_question',{p_code:S.me.code,p_section:P.sec,p_category:P.cat||null,p_difficulty:P.diff||null,p_passage_id:P.passage});
+    if(r.done){ P.passage=null; }
+  }
+  if(!r || r.done) r = await rpc('next_question',{p_code:S.me.code,p_section:P.sec,p_category:P.cat||null,p_difficulty:P.diff||null,p_passage_id:null});
+  S.me.used_today = r.used_today;
+  P.attempt = r.attempt_id; P.choice = null; P.answered=false; S.q = r.question;
+  P.passage = (P.sec==='RC' && !P.cat && r.question.passage) ? r.question.passage.id : null;
+  stopTimer(); $('timer').textContent=''; $('dots').classList.add('hidden');
+  const pinfo = r.passage_total ? ` · passage question ${r.passage_index} of ${r.passage_total}` : '';
+  $('qpos').textContent = `Practice · ${secName(P.sec)} · question ${P.n+1}${pinfo}${r.repeat?' · (seen before)':''}`;
+  $('pbar').style.width = '0';
+  renderQuestion(r.question, null, L=>{ if(P.answered) return; P.choice=L; markChoice(L); $('submitBtn').disabled=false; });
+  $('nav').innerHTML = `<button class="btn pri" id="submitBtn" type="button" disabled>Check answer</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
+  $('submitBtn').onclick = practiceSubmit;
+  $('endBtn').onclick = practiceEnd;
+  show('quiz');
+}
+async function practiceSubmit(){
+  const P=S.practice; if(!P.choice||P.answered) return;
+  $('submitBtn').disabled=true;
+  try{
+    const r = await rpc('submit_answer',{p_code:S.me.code,p_attempt_id:P.attempt,p_choice:P.choice,p_time_ms:Math.round(performance.now()-S.t0)});
+    P.answered=true; P.n++; if(r.correct) P.right++;
+    P.log.push({id:S.q.id, correct:r.correct});
+    $('opts').querySelectorAll('.opt').forEach(b=>{ b.disabled=true; if(b.dataset.l===r.answer) b.classList.add('right'); else if(b.dataset.l===r.choice) b.classList.add('wrong'); });
+    $('expl').innerHTML = `<h3 class="${r.correct?'ok':'bad'}">${r.correct?'Correct.':'Not quite.'} The answer is ${r.answer}.</h3>${paras(r.explanation||'')}`;
+    $('expl').classList.remove('hidden');
+    $('qpos').textContent += ` · session ${P.right}/${P.n}`;
+    $('nav').innerHTML = `<button class="btn pri" id="nextBtn" type="button">Next question</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
+    $('nextBtn').onclick = async()=>{ $('nextBtn').disabled=true; try{ await practiceNext(); }catch(e){ $('quizErr').textContent=e.message; $('nextBtn').disabled=false; } };
+    $('endBtn').onclick = practiceEnd;
+    $('nextBtn').focus();
+  }catch(e){ $('quizErr').textContent=e.message; $('submitBtn').disabled=false; }
+}
+function practiceEnd(){
+  const P=S.practice;
+  $('results').innerHTML = `<h2 style="font-size:32px">Practice session</h2>
+    <div class="score"><div><div class="big">${P.right}/${P.n}</div><div class="lbl">correct</div></div>
+    <div><div class="big">${P.n?Math.round(100*P.right/P.n):0}%</div><div class="lbl">accuracy</div></div></div>
+    <button class="btn pri" type="button" id="backHome">Back to home</button>`;
+  $('backHome').onclick = refreshMe;
+  show('results');
+}
+
+/* ================= TEST ================= */
+async function openTest(t, index){
+  S.practice=null;
+  S.test = {id:t.id, n:t.n, deadline:t.deadline_ms, cur:index, served:Math.max(t.served||0,0), answers:{}, flags:{}, finished:false};
+  startTimer();
+  await testGo(index);
+}
+async function testGo(i){
+  const T=S.test;
+  $('quizErr').textContent='';
+  let r;
+  try{ r = await rpc('test_question',{p_code:S.me.code,p_test_id:T.id,p_index:i}); }
+  catch(e){ $('quizErr').textContent=e.message; return; }
+  if(r.finished){ return testFinished(r.results); }
+  T.cur=i; T.served=Math.max(T.served,i); T.attempt=r.attempt_id; T.deadline=r.deadline_ms;
+  S.clockOffset = r.server_now_ms - Date.now();
+  if(r.choice) T.answers[i]=r.choice;
+  S.q=r.question;
+  const pinfo = r.passage_total ? ` · passage question ${r.passage_index} of ${r.passage_total}` : '';
+  $('qpos').textContent = `Question ${i} of ${T.n}${pinfo}`;
+  $('pbar').style.width = (100*(i-1)/T.n)+'%';
+  renderQuestion(r.question, T.answers[i]||null, async L=>{
+    markChoice(L); const prev=T.answers[i]; T.answers[i]=L; renderDots();
+    try{ await rpc('test_answer',{p_code:S.me.code,p_attempt_id:T.attempt,p_choice:L,p_time_ms:Math.round(performance.now()-S.t0)}); S.t0=performance.now(); }
+    catch(e){ T.answers[i]=prev; markChoice(prev); renderDots(); $('quizErr').textContent=e.message; if(/Time is up/.test(e.message)) testFinish(); }
+  });
+  $('nav').innerHTML = `<button class="btn" id="prevBtn" type="button" ${i<=1?'disabled':''}>Back</button>
+    <button class="btn flag" id="flagBtn" type="button" aria-pressed="${!!T.flags[i]}">Flag</button>
+    <span class="sp"></span>
+    ${i<T.n?`<button class="btn pri" id="nextBtn" type="button">Next</button>`:''}
+    <button class="btn ${i<T.n?'':'pri'}" id="finBtn" type="button">Finish test</button>`;
+  $('prevBtn').onclick=()=>testGo(i-1);
+  if($('nextBtn')) $('nextBtn').onclick=()=>testGo(i+1);
+  $('flagBtn').onclick=()=>{ T.flags[i]=!T.flags[i]; $('flagBtn').setAttribute('aria-pressed',!!T.flags[i]); renderDots(); };
+  $('finBtn').onclick=()=>{
+    const un = T.n - Object.keys(T.answers).length;
+    if(confirm(un ? `${un} question(s) are unanswered. Finish the test anyway?` : 'Finish the test and see your results?')) testFinish();
+  };
+  renderDots();
+  show('quiz');
+}
+function renderDots(){
+  const T=S.test; $('dots').classList.remove('hidden');
+  $('dots').innerHTML = Array.from({length:T.n},(_,k)=>{const i=k+1;
+    return `<button class="dot ${T.answers[i]?'ans':''} ${i===T.cur?'cur':''} ${T.flags[i]?'flg':''}" type="button" data-i="${i}" ${i>T.served+1?'disabled':''} aria-label="Question ${i}">${i}</button>`}).join('');
+  $('dots').querySelectorAll('.dot').forEach(b=>b.onclick=()=>testGo(+b.dataset.i));
+}
+async function testFinish(){
+  stopTimer();
+  try{ testFinished(await rpc('finish_test',{p_code:S.me.code,p_test_id:S.test.id})); }
+  catch(e){ $('quizErr').textContent=e.message; }
+}
+function testFinished(res){ stopTimer(); if(S.test) S.test.finished=true; showResults(res); }
+function startTimer(){
+  stopTimer();
+  const tick=()=>{
+    const left = Math.max(0, S.test.deadline - (Date.now()+S.clockOffset));
+    const m=Math.floor(left/60000), s=Math.floor(left%60000/1000);
+    $('timer').textContent = `${m}:${String(s).padStart(2,'0')} left`;
+    $('timer').classList.toggle('low', left<5*60000);
+    if(left<=0){ stopTimer(); testFinish(); }
+  };
+  tick(); S.timerId=setInterval(tick,1000);
+}
+function stopTimer(){ if(S.timerId){ clearInterval(S.timerId); S.timerId=null; } }
+
+/* ================= RESULTS ================= */
+function showResults(r){
+  const mm = Math.floor(r.seconds_used/60), ss = r.seconds_used%60;
+  const byCat = {};
+  r.items.forEach(it=>{ const c=byCat[it.category] ||= {n:0,ok:0}; c.n++; if(it.correct) c.ok++; });
+  $('results').innerHTML = `<h2 style="font-size:32px">${secName(r.section)} test results</h2>
+    <div class="score">
+      <div><div class="big">${r.correct}/${r.n}</div><div class="lbl">correct</div></div>
+      <div><div class="big">${Math.round(100*r.correct/r.n)}%</div><div class="lbl">accuracy</div></div>
+      <div><div class="big">${mm}:${String(ss).padStart(2,'0')}</div><div class="lbl">time used of ${r.minutes}:00</div></div>
+    </div>
+    <p class="mute">${Object.entries(byCat).map(([c,v])=>`${esc(c)}: ${v.ok}/${v.n}`).join(' · ')}</p>
+    <div id="ritems" style="margin-top:20px"></div>
+    <p style="margin-top:28px"><button class="btn pri" type="button" id="backHome">Back to home</button></p>`;
+  $('ritems').innerHTML = r.items.map((it,k)=>`<div class="ritem"><button type="button" data-k="${k}" aria-expanded="false">
+      <span class="num">${it.i}</span><span class="st">${esc(plain(it.stem))}</span>
+      <span class="res ${it.correct?'ok':'bad'}">${it.choice? (it.correct?'Correct':'Wrong ('+it.choice+')') : 'Unanswered'}</span></button>
+      <div class="body hidden"></div></div>`).join('');
+  $('ritems').querySelectorAll('.ritem>button').forEach(b=>b.onclick=()=>{
+    const it=r.items[+b.dataset.k], body=b.nextElementSibling, open=b.getAttribute('aria-expanded')==='true';
+    b.setAttribute('aria-expanded', !open); body.classList.toggle('hidden', open);
+    if(!open && !body.innerHTML){
+      let ph='';
+      if(it.passage_id && r.passages[it.passage_id]){
+        const p=r.passages[it.passage_id], h=(p.highlights||[]).find(x=>x.id===it.highlight);
+        ph = `<details class="ps"><summary>Show passage</summary><div class="passage">${p.paragraphs.map(t=>{let s=esc(t); if(h){const ht=esc(h.text); s=s.replace(ht,'<mark>'+ht+'</mark>');} return '<p>'+s+'</p>';}).join('')}</div></details>`;
+      }
+      body.innerHTML = ph + `<div class="stem">${paras(it.stem)}</div><ul class="opts">${Object.keys(it.options).sort().map(L=>
+        `<li><div class="opt ${L===it.answer?'right':(L===it.choice?'wrong':'')}"><span class="l">${L}</span><span>${rich(it.options[L])}</span></div></li>`).join('')}</ul>
+        <div class="expl"><h3>Answer: ${it.answer}${it.category?` · ${esc(it.category)}`:''}${it.difficulty?' · '+it.difficulty:''}</h3>${paras(it.explanation||'')}</div>`;
+    }
+  });
+  $('backHome').onclick = refreshMe;
+  show('results');
+}
+
+/* ================= ΕΚΚΙΝΗΣΗ ================= */
+document.addEventListener('keydown', e=>{
+  if($('quiz').classList.contains('hidden') || e.target.tagName==='INPUT') return;
+  const k=e.key.toUpperCase();
+  if(/^[A-E]$/.test(k)){ const b=$('opts').querySelector(`.opt[data-l="${k}"]`); if(b && !b.disabled) b.click(); }
+  if(e.key==='Enter'){ const b=$('submitBtn')&&!$('submitBtn').disabled?$('submitBtn'):$('nextBtn'); if(b && !b.disabled){ e.preventDefault(); b.click(); } }
+});
+const saved = store.get('gmat_code');
+if(saved) login(saved); else show('login');
+</script>
+</body>
+</html>
