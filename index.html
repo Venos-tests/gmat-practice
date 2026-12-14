@@ -315,9 +315,11 @@ function renderSetup(){
 
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.m===S.mode));
   $('testOpts').classList.toggle('hidden', S.mode!=='test');
+  const fb = {full:'with the answer and explanation after each', answer:'with the correct answer shown after each', none:'your answers are recorded for your tutor'}[me.reveal||'full'];
+  const fbT = {full:'results and explanations appear at the end', answer:'your score and the correct answers appear at the end', none:'your tutor will go through the results with you'}[me.reveal||'full'];
   $('modeNote').textContent = S.mode==='practice'
-    ? (S.sec==='RC' && !S.cat ? 'One question at a time with the answer and explanation after each. Passages are worked through question by question.' : 'One question at a time with the answer and explanation after each.')
-    : 'Timed, like the real exam. You can go back and change answers; results and explanations appear at the end.';
+    ? `One question at a time, ${fb}.` + (S.sec==='RC' && !S.cat ? ' Passages are worked through question by question.' : '')
+    : `Timed, like the real exam. You can go back and change answers; ${fbT}.`;
   const avail = count(S.sec,S.cat,S.diff);
   $('nq').max = Math.min(50, avail);
   if(+$('nq').value > avail) $('nq').value = avail;
@@ -364,7 +366,7 @@ async function loadHistory(){
     const list = await rpc('my_tests', {p_code:S.me.code});
     if(!list.length){ $('hist').innerHTML=''; return; }
     $('hist').innerHTML = `<h3>Your recent tests</h3>` + list.slice(0,12).map(t=>
-      `<div class="hrow"><span class="s">${t.correct}/${t.n}</span><span>${secName(t.section)}${t.category?' · '+esc(t.category):''}${t.difficulty?' · '+t.difficulty:''}</span><span class="sp"></span><span class="mute">${new Date(t.started_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}</span><button class="btn sm" type="button" data-id="${t.id}">Review</button></div>`).join('');
+      `<div class="hrow"><span class="s">${t.correct==null?t.n+' q':t.correct+'/'+t.n}</span><span>${secName(t.section)}${t.category?' · '+esc(t.category):''}${t.difficulty?' · '+t.difficulty:''}</span><span class="sp"></span><span class="mute">${new Date(t.started_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}</span><button class="btn sm" type="button" data-id="${t.id}">Review</button></div>`).join('');
     $('hist').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ try{ showResults(await rpc('test_review',{p_code:S.me.code,p_test_id:b.dataset.id})); }catch(e){ alert(e.message); } });
   }catch(e){ $('hist').innerHTML=''; }
 }
@@ -415,7 +417,7 @@ async function practiceNext(){
   $('qpos').textContent = `Practice · ${secName(P.sec)} · question ${P.n+1}${pinfo}${r.repeat?' · (seen before)':''}`;
   $('pbar').style.width = '0';
   renderQuestion(r.question, null, L=>{ if(P.answered) return; P.choice=L; markChoice(L); $('submitBtn').disabled=false; });
-  $('nav').innerHTML = `<button class="btn pri" id="submitBtn" type="button" disabled>Check answer</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
+  $('nav').innerHTML = `<button class="btn pri" id="submitBtn" type="button" disabled>${S.me.reveal==='none'?'Submit answer':'Check answer'}</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
   $('submitBtn').onclick = practiceSubmit;
   $('endBtn').onclick = practiceEnd;
   show('quiz');
@@ -427,10 +429,17 @@ async function practiceSubmit(){
     const r = await rpc('submit_answer',{p_code:S.me.code,p_attempt_id:P.attempt,p_choice:P.choice,p_time_ms:Math.round(performance.now()-S.t0)});
     P.answered=true; P.n++; if(r.correct) P.right++;
     P.log.push({id:S.q.id, correct:r.correct});
-    $('opts').querySelectorAll('.opt').forEach(b=>{ b.disabled=true; if(b.dataset.l===r.answer) b.classList.add('right'); else if(b.dataset.l===r.choice) b.classList.add('wrong'); });
-    $('expl').innerHTML = `<h3 class="${r.correct?'ok':'bad'}">${r.correct?'Correct.':'Not quite.'} The answer is ${r.answer}.</h3>${paras(r.explanation||'')}`;
+    $('opts').querySelectorAll('.opt').forEach(b=>{ b.disabled=true;
+      if(r.answer){ if(b.dataset.l===r.answer) b.classList.add('right'); else if(b.dataset.l===r.choice) b.classList.add('wrong'); } });
+    if(r.reveal==='none'){
+      $('expl').innerHTML = `<h3>Answer recorded.</h3><p class="mute">Your tutor will go through the solutions with you.</p>`;
+      $('qpos').textContent += ` · answered ${P.n}`;
+    }else{
+      $('expl').innerHTML = `<h3 class="${r.correct?'ok':'bad'}">${r.correct?'Correct.':'Not quite.'} The answer is ${r.answer}.</h3>` +
+        (r.explanation ? paras(r.explanation) : `<p class="mute">Explanations are available from your tutor.</p>`);
+      $('qpos').textContent += ` · session ${P.right}/${P.n}`;
+    }
     $('expl').classList.remove('hidden');
-    $('qpos').textContent += ` · session ${P.right}/${P.n}`;
     $('nav').innerHTML = `<button class="btn pri" id="nextBtn" type="button">Next question</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
     $('nextBtn').onclick = async()=>{ $('nextBtn').disabled=true; try{ await practiceNext(); }catch(e){ $('quizErr').textContent=e.message; $('nextBtn').disabled=false; } };
     $('endBtn').onclick = practiceEnd;
@@ -440,8 +449,10 @@ async function practiceSubmit(){
 function practiceEnd(){
   const P=S.practice;
   $('results').innerHTML = `<h2 style="font-size:32px">Practice session</h2>
-    <div class="score"><div><div class="big">${P.right}/${P.n}</div><div class="lbl">correct</div></div>
-    <div><div class="big">${P.n?Math.round(100*P.right/P.n):0}%</div><div class="lbl">accuracy</div></div></div>
+    ${S.me.reveal==='none'
+      ? `<div class="score"><div><div class="big">${P.n}</div><div class="lbl">questions answered</div></div></div><p class="mute">Your tutor will review your answers with you.</p>`
+      : `<div class="score"><div><div class="big">${P.right}/${P.n}</div><div class="lbl">correct</div></div>
+    <div><div class="big">${P.n?Math.round(100*P.right/P.n):0}%</div><div class="lbl">accuracy</div></div></div>`}
     <button class="btn pri" type="button" id="backHome">Back to home</button>`;
   $('backHome').onclick = refreshMe;
   show('results');
@@ -516,20 +527,22 @@ function stopTimer(){ if(S.timerId){ clearInterval(S.timerId); S.timerId=null; }
 /* ================= RESULTS ================= */
 function showResults(r){
   const mm = Math.floor(r.seconds_used/60), ss = r.seconds_used%60;
-  const byCat = {};
+  const byCat = {}, hidden = r.reveal==='none';
   r.items.forEach(it=>{ const c=byCat[it.category] ||= {n:0,ok:0}; c.n++; if(it.correct) c.ok++; });
-  $('results').innerHTML = `<h2 style="font-size:32px">${secName(r.section)} test results</h2>
-    <div class="score">
-      <div><div class="big">${r.correct}/${r.n}</div><div class="lbl">correct</div></div>
-      <div><div class="big">${Math.round(100*r.correct/r.n)}%</div><div class="lbl">accuracy</div></div>
-      <div><div class="big">${mm}:${String(ss).padStart(2,'0')}</div><div class="lbl">time used of ${r.minutes}:00</div></div>
+  const timeBox = `<div><div class="big">${mm}:${String(ss).padStart(2,'0')}</div><div class="lbl">time used of ${r.minutes}:00</div></div>`;
+  $('results').innerHTML = `<h2 style="font-size:32px">${secName(r.section)} test ${hidden?'submitted':'results'}</h2>
+    <div class="score">${hidden
+      ? `<div><div class="big">${r.answered}/${r.n}</div><div class="lbl">answered</div></div>${timeBox}`
+      : `<div><div class="big">${r.correct}/${r.n}</div><div class="lbl">correct</div></div>
+      <div><div class="big">${Math.round(100*r.correct/r.n)}%</div><div class="lbl">accuracy</div></div>${timeBox}`}
     </div>
-    <p class="mute">${Object.entries(byCat).map(([c,v])=>`${esc(c)}: ${v.ok}/${v.n}`).join(' · ')}</p>
+    <p class="mute">${hidden ? 'Your tutor will go through the results and solutions with you.'
+      : Object.entries(byCat).map(([c,v])=>`${esc(c)}: ${v.ok}/${v.n}`).join(' · ') + (r.reveal==='answer' ? ' · Explanations are available from your tutor.' : '')}</p>
     <div id="ritems" style="margin-top:20px"></div>
     <p style="margin-top:28px"><button class="btn pri" type="button" id="backHome">Back to home</button></p>`;
   $('ritems').innerHTML = r.items.map((it,k)=>`<div class="ritem"><button type="button" data-k="${k}" aria-expanded="false">
       <span class="num">${it.i}</span><span class="st">${esc(plain(it.stem))}</span>
-      <span class="res ${it.correct?'ok':'bad'}">${it.choice? (it.correct?'Correct':'Wrong ('+it.choice+')') : 'Unanswered'}</span></button>
+      <span class="res ${hidden?'':(it.correct?'ok':'bad')}">${!it.choice ? 'Unanswered' : hidden ? 'Your answer: '+it.choice : (it.correct?'Correct':'Wrong ('+it.choice+')')}</span></button>
       <div class="body hidden"></div></div>`).join('');
   $('ritems').querySelectorAll('.ritem>button').forEach(b=>b.onclick=()=>{
     const it=r.items[+b.dataset.k], body=b.nextElementSibling, open=b.getAttribute('aria-expanded')==='true';
@@ -540,9 +553,10 @@ function showResults(r){
         const p=r.passages[it.passage_id], h=(p.highlights||[]).find(x=>x.id===it.highlight);
         ph = `<details class="ps"><summary>Show passage</summary><div class="passage">${p.paragraphs.map(t=>{let s=esc(t); if(h){const ht=esc(h.text); s=s.replace(ht,'<mark>'+ht+'</mark>');} return '<p>'+s+'</p>';}).join('')}</div></details>`;
       }
+      const cls = L => hidden ? '' : (L===it.answer?'right':(L===it.choice?'wrong':''));
       body.innerHTML = ph + `<div class="stem">${paras(it.stem)}</div><ul class="opts">${Object.keys(it.options).sort().map(L=>
-        `<li><div class="opt ${L===it.answer?'right':(L===it.choice?'wrong':'')}"><span class="l">${L}</span><span>${rich(it.options[L])}</span></div></li>`).join('')}</ul>
-        <div class="expl"><h3>Answer: ${it.answer}${it.category?` · ${esc(it.category)}`:''}${it.difficulty?' · '+it.difficulty:''}</h3>${paras(it.explanation||'')}</div>`;
+        `<li><div class="opt ${cls(L)}" ${hidden&&L===it.choice?'aria-checked="true"':''}><span class="l">${L}</span><span>${rich(it.options[L])}</span></div></li>`).join('')}</ul>` +
+        (hidden ? '' : `<div class="expl"><h3>Answer: ${it.answer}${it.category?` · ${esc(it.category)}`:''}${it.difficulty?' · '+it.difficulty:''}</h3>${it.explanation?paras(it.explanation):'<p class="mute">Explanation available from your tutor.</p>'}</div>`);
     }
   });
   $('backHome').onclick = refreshMe;
