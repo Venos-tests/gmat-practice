@@ -136,6 +136,39 @@ legend{font-weight:600;margin-bottom:10px;font-size:15px}
 .ritem .body{padding:14px 0 6px}
 .ritem .body .passage{position:static;max-height:50vh;margin-bottom:18px}
 details.ps{margin-bottom:14px}details.ps summary{cursor:pointer;font-weight:600;font-size:15px}
+
+/* Data Insights */
+.tbar{display:flex;gap:4px;flex-wrap:wrap;margin:-6px 0 14px;border-bottom:1.5px solid var(--line)}
+.tbtn{border:1.5px solid var(--line);border-bottom:0;background:var(--bg);padding:6px 14px;border-radius:4px 4px 0 0;font-size:15px;font-weight:600}
+.tbtn[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dtab p{margin:0 0 .8em}
+.tblwrap{overflow:auto;margin:6px 0 12px}
+table.ditable{border-collapse:collapse;font-size:15px;width:100%}
+table.ditable th,table.ditable td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+table.ditable th{background:var(--bg);position:sticky;top:0;font-weight:600;cursor:default}
+table.ditable th[data-c]{cursor:pointer;white-space:nowrap}
+table.ditable .srt{opacity:.45;font-size:12px}
+table.ditable td.num{text-align:right;font-variant-numeric:tabular-nums}
+svg.chart{width:100%;height:auto;max-width:640px;font-size:13px;fill:currentColor;display:block;margin:6px 0}
+.ctitle{font-weight:600;font-size:15px;margin:4px 0}.cnote{font-size:13px;color:var(--mute)}
+.cimg{max-width:100%;height:auto;background:#fff;border-radius:4px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:4px 0}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px}
+.fig{margin:4px 0 16px;max-width:640px}
+.diw{max-width:80ch}
+table.tpa,table.yn{border-collapse:collapse;width:100%;font-size:16px}
+table.tpa th,table.yn th{font-size:14px;font-weight:600;padding:6px 8px;text-align:center;border-bottom:1.5px solid var(--ink);vertical-align:bottom;max-width:9em}
+table.tpa td,table.yn td{border-bottom:1px solid var(--line);padding:8px;vertical-align:middle;text-align:center}
+table.tpa td.lbl,table.yn td.lbl{text-align:left;width:100%}
+.rad{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bg);padding:0;display:inline-grid;place-items:center}
+.rad[aria-checked=true]::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.rad.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 25%,var(--bg))}
+.rad.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 25%,var(--bg))}
+.rad:disabled{cursor:default}
+.gitext p{margin:0 0 1em;line-height:2}
+select.dd{min-height:38px;padding:4px 8px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);max-width:100%}
+select.dd.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+select.dd.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--bg))}
+.small{font-size:14px}
 </style>
 </head>
 <body>
@@ -186,6 +219,7 @@ details.ps{margin-bottom:14px}details.ps summary{cursor:pointer;font-weight:600;
    <div class="wm" id="wm"></div>
    <div class="stem" id="stem"></div>
    <ul class="opts" id="opts" role="radiogroup" aria-label="Answer choices"></ul>
+   <div id="diw"></div>
    <div class="expl hidden" id="expl"></div>
    <div class="nav" id="nav"></div>
    <p class="err" id="quizErr"></p>
@@ -203,9 +237,9 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_x3g-3k5lVTzuP81pFVs1Tw_3H6N5Cuy
 /* =================================================================================== */
 
 const SECTIONS = [
-  {id:'PS', name:'Problem Solving'}, {id:'DS', name:'Data Sufficiency'},
-  {id:'CR', name:'Critical Reasoning'}, {id:'RC', name:'Reading Comprehension'},
-  {id:'DI', name:'Data Insights'}];
+  {id:'PS', name:'Problem Solving'}, {id:'CR', name:'Critical Reasoning'},
+  {id:'RC', name:'Reading Comprehension'}, {id:'DI', name:'Data Insights'}];
+const SECNAMES = {PS:'Problem Solving', DS:'Data Sufficiency', CR:'Critical Reasoning', RC:'Reading Comprehension', DI:'Data Insights'};
 const DIFFS = [['','Any'],['easy','Easy'],['medium','Medium'],['hard','Hard']];
 const MIN_PER_Q = {PS:2, DS:2, CR:2, RC:2, DI:2.25};
 const ERR = {
@@ -252,6 +286,171 @@ function rich(s){
 }
 function plain(s){ return String(s??'').replace(/<[^>]+>/g,'').replace(/\\\$/g,'\u0000').replace(/\$/g,'').replace(/\u0000/g,'$').replace(/\\(times|cdot)/g,'×').replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,'$1/$2').replace(/\\[a-zA-Z]+/g,'').replace(/[{}]/g,''); }
 function paras(s){ return String(s??'').split(/\n\s*\n/).map(p=>`<p>${rich(p).replace(/\n/g,'<br>')}</p>`).join(''); }
+
+/* ================= DATA INSIGHTS: γραφήματα, πίνακες, σύνθετες απαντήσεις ================= */
+const LET='ABCDEFGHIJ';
+function isDI(q){ return q && q.options && q.options._di; }
+function optKeys(o){ return Object.keys(o||{}).filter(k=>!k.startsWith('_')).sort(); }
+function svgT(x,y,t,a='middle',extra=''){ return `<text x="${x}" y="${y}" text-anchor="${a}" ${extra}>${esc(t)}</text>`; }
+const PAL=['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1'];
+function diChart(c){
+  if(!c) return '';
+  const k=c.kind||c.type; let s='';
+  const head = c.title ? `<div class="ctitle">${esc(c.title)}</div>` : '';
+  const foot = c.note ? `<div class="cnote">${esc(c.note)}</div>` : '';
+  if(k==='image') return head+`<img class="cimg" src="${c.src}" alt="Graph">`+foot;
+  if(k==='table') return head+diTable(c.table,false)+foot;
+  if(k==='bar'){
+    const cats=c.categories, v=c.series[0].values, mx=Math.max(...v);
+    if(c.orientation==='horizontal'){
+      const H=30*cats.length+20; s=`<svg viewBox="0 0 560 ${H}" class="chart">`;
+      cats.forEach((n,i)=>{const L=360*v[i]/mx,y=8+30*i; s+=svgT(120,y+16,n,'end')+`<rect x="128" y="${y+4}" width="${L}" height="18" fill="${PAL[0]}"/>`+svgT(134+L,y+17,v[i],'start','font-weight="600"');});
+      return head+s+'</svg>'+(c.y_label?`<div class="cnote">${esc(c.y_label)}</div>`:'')+foot;
+    }
+    const W=Math.max(420,70*cats.length+60); s=`<svg viewBox="0 0 ${W} 250" class="chart">`;
+    cats.forEach((n,i)=>{const h=170*v[i]/mx,x=50+70*i; s+=`<rect x="${x}" y="${200-h}" width="44" height="${h}" fill="${PAL[0]}"/>`+svgT(x+22,194-h,v[i],'middle','font-weight="600"')+svgT(x+22,218,n);});
+    s+=`<line x1="40" y1="200" x2="${W-10}" y2="200" stroke="currentColor"/>`;
+    return head+s+'</svg>'+(c.y_label?`<div class="cnote">${esc(c.y_label)}</div>`:'')+foot;
+  }
+  if(k==='scatter'){
+    const [x0,x1]=c.x_range,[y0,y1]=c.y_range, W=460,H=300, sx=x=>60+(x-x0)/(x1-x0)*W, sy=y=>20+H-(y-y0)/(y1-y0)*H;
+    s=`<svg viewBox="0 0 560 380" class="chart"><rect x="60" y="20" width="${W}" height="${H}" fill="none" stroke="currentColor" opacity=".4"/>`;
+    for(let t=x0;t<=x1;t+=10) s+=svgT(sx(t),H+38,t);
+    for(let t=y0;t<=y1;t+=20) s+=svgT(54,sy(t)+4,t,'end');
+    if(c.trend_line){const [a,b]=c.trend_line.from,[p,q]=c.trend_line.to; s+=`<line x1="${sx(a)}" y1="${sy(b)}" x2="${sx(p)}" y2="${sy(q)}" stroke="${PAL[2]}" stroke-dasharray="6 4" stroke-width="1.5"/>`;}
+    c.points.forEach(p=>{s+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.5" fill="${PAL[0]}"/>`+svgT(sx(p.x)+7,sy(p.y)-7,`${p.label} (${p.x}, ${p.y})`,'start','font-size="11"');});
+    s+=svgT(60+W/2,H+60,c.x_label)+`<text transform="translate(16 ${20+H/2}) rotate(-90)" text-anchor="middle">${esc(c.y_label)}</text>`;
+    return head+s+'</svg>'+foot;
+  }
+  if(k==='boxplot'){
+    const [x0,x1]=c.x_range, W=380, sx=x=>150+(x-x0)/(x1-x0)*W, n=c.boxes.length;
+    s=`<svg viewBox="0 0 560 ${70*n+50}" class="chart">`;
+    c.boxes.forEach((b,i)=>{const y=20+70*i;
+      s+=svgT(142,y+22,b.label,'end')+`<line x1="${sx(b.min)}" y1="${y+18}" x2="${sx(b.max)}" y2="${y+18}" stroke="currentColor"/><line x1="${sx(b.min)}" y1="${y+8}" x2="${sx(b.min)}" y2="${y+28}" stroke="currentColor"/><line x1="${sx(b.max)}" y1="${y+8}" x2="${sx(b.max)}" y2="${y+28}" stroke="currentColor"/><rect x="${sx(b.q1)}" y="${y+4}" width="${sx(b.q3)-sx(b.q1)}" height="28" fill="${PAL[3]}" stroke="currentColor"/><line x1="${sx(b.median)}" y1="${y+4}" x2="${sx(b.median)}" y2="${y+32}" stroke="${PAL[2]}" stroke-width="2.5"/>`;
+      ['min','q1','median','q3','max'].forEach(f=>s+=svgT(sx(b[f]),y+48,b[f],'middle','font-size="11"'));});
+    const yy=20+70*n; for(let t=x0;t<=x1;t+=10) s+=svgT(sx(t),yy+14,t,'middle','opacity=".6" font-size="11"');
+    s+=svgT(150+W/2,yy+32,c.x_label);
+    return head+s+'</svg>'+foot;
+  }
+  if(k==='range_bar'){
+    const [x0,x1]=c.x_range, sx=x=>250+(x-x0)/(x1-x0)*260, items=c.groups.flatMap(g=>g.items);
+    s=`<svg viewBox="0 0 600 ${26*items.length+50}" class="chart">`;
+    for(let t=x0;t<=x1;t+=25) s+=svgT(sx(t),14,t,'middle','font-size="11"')+`<line x1="${sx(t)}" y1="18" x2="${sx(t)}" y2="${26*items.length+22}" stroke="currentColor" opacity=".15"/>`;
+    items.forEach((it,i)=>{const y=22+26*i; s+=svgT(242,y+14,it.label,'end','font-size="12"')+`<rect x="${sx(it.low)}" y="${y+4}" width="${Math.max(3,sx(it.high)-sx(it.low))}" height="14" fill="${PAL[0]}"/>`+svgT(sx(it.high)+4,y+15,`${it.low}–${it.high}`,'start','font-size="11" font-weight="600"');});
+    s+=svgT(385,26*items.length+44,c.x_label,'middle','font-size="12"');
+    return head+s+'</svg>'+foot;
+  }
+  if(k==='pies'){
+    const n=c.pies.length, R=n>2?78:95, w=2*R+60;
+    s=`<svg viewBox="0 0 ${w*n} ${2*R+70}" class="chart" style="max-width:${Math.min(640,260*n)}px">`;
+    c.pies.forEach((p,j)=>{const cx=w*j+w/2, cy=R+40; let a=-90;
+      if(p.title) s+=svgT(cx,18,p.title+(p.total?` (${p.total})`:''),'middle','font-weight="600" font-size="13"');
+      p.slices.forEach((sl,i)=>{const b=a+3.6*sl.pct, la=sl.pct>50?1:0, r=Math.PI/180;
+        const x1=cx+R*Math.cos(a*r),y1=cy+R*Math.sin(a*r),x2=cx+R*Math.cos(b*r),y2=cy+R*Math.sin(b*r),m=(a+b)/2*r;
+        s+=`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${la} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${PAL[i%7]}" stroke="var(--bg)" stroke-width="1.5"/>`;
+        const t = sl.text!==undefined ? sl.text : sl.pct+'%';
+        s+=svgT(cx+0.62*R*Math.cos(m),cy+0.62*R*Math.sin(m)+4,t,'middle','font-size="12" font-weight="600" fill="#fff"');
+        a=b;});
+    });
+    s+='</svg>';
+    const legend=[...new Map(c.pies.flatMap(p=>p.slices.map((sl,i)=>[sl.label,PAL[i%7]]))).entries()].map(([l,col])=>`<span><i style="background:${col}"></i>${esc(l)}</span>`).join('');
+    return head+s+`<div class="legend">${legend}</div>`+foot;
+  }
+  if(k==='venn_dots'){
+    const q=c.counts; const dots=(n,x,y)=>Array.from({length:n},(_,i)=>`<circle cx="${x+i*11}" cy="${y}" r="3.6" fill="currentColor"/>`).join('');
+    s=`<svg viewBox="0 0 520 250" class="chart"><circle cx="180" cy="110" r="100" fill="none" stroke="currentColor"/><circle cx="320" cy="110" r="100" fill="none" stroke="currentColor"/>`+
+      dots(q.left_only,95,110)+dots(q.both,228,110)+dots(q.right_only,340,110)+dots(q.neither,440,215)+svgT(150,236,c.circles[0],'middle','font-size="13"')+svgT(350,236,c.circles[1],'middle','font-size="13"');
+    return head+s+`</svg><div class="cnote">Each dot represents ${c.dot_value} adults (${c.total} in all).</div>`+foot;
+  }
+  return '';
+}
+function fmtCell(v,d){ return typeof v==='number' ? v.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:Math.max(d||0,3)}) : rich(v); }
+function diTable(t, sortable){
+  const id='t'+Math.random().toString(36).slice(2,8);
+  const head=t.columns.map((c,i)=>`<th${sortable?` data-c="${i}" tabindex="0" title="Sort"`:''}>${esc(c.name)}${sortable?' <span class="srt">⇅</span>':''}</th>`).join('');
+  const dec=t.columns.map((_,c)=>Math.max(0,...t.rows.map(r=>typeof r[c]==='number'?((String(r[c]).split('.')[1]||'').length):0)));
+  const body=t.rows.map(r=>`<tr>${r.map((v,c)=>`<td${typeof v==='number'?' class="num"':''}>${fmtCell(v,dec[c])}</td>`).join('')}</tr>`).join('');
+  return `<div class="tblwrap"><table class="ditable" id="${id}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function wireSort(root){
+  root.querySelectorAll('table.ditable th[data-c]').forEach(th=>{
+    const go=()=>{ const tb=th.closest('table').tBodies[0], c=+th.dataset.c, asc=th.dataset.dir!=='asc';
+      th.closest('tr').querySelectorAll('th').forEach(h=>h.dataset.dir=''); th.dataset.dir=asc?'asc':'desc';
+      const val=tr=>{const t=tr.cells[c].textContent.replace(/[$,%€]/g,''); const n=parseFloat(t); return isNaN(n)?t.toLowerCase():n;};
+      [...tb.rows].sort((a,b)=>{const x=val(a),y=val(b); return (x>y?1:x<y?-1:0)*(asc?1:-1);}).forEach(r=>tb.appendChild(r)); };
+    th.onclick=go; th.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();go();} };
+  });
+}
+function tabsHTML(tabs, sortable){
+  if(tabs.length===1) return `<div class="dtab">${tabBody(tabs[0],sortable)}</div>`;
+  const bar=tabs.map((t,i)=>`<button type="button" class="tbtn" role="tab" data-i="${i}" aria-selected="${i===0}">${esc(t.title)}</button>`).join('');
+  return `<div class="tbar" role="tablist">${bar}</div>`+tabs.map((t,i)=>`<div class="dtab${i?' hidden':''}" data-i="${i}">${tabBody(t,sortable)}</div>`).join('');
+}
+function tabBody(t,sortable){
+  let h='';
+  if(t.kind==='text') return paras(t.text);
+  if(t.intro) h+=paras(t.intro);
+  if(t.kind==='table') h+=diTable(t.table,sortable);
+  if(t.kind==='chart') h+=diChart(t.chart);
+  if(t.outro) h+=paras(t.outro);
+  return h;
+}
+function wireTabs(root){
+  root.querySelectorAll('.tbtn').forEach(b=>b.onclick=()=>{
+    root.querySelectorAll('.tbtn').forEach(x=>x.setAttribute('aria-selected',x===b));
+    root.querySelectorAll('.dtab').forEach(d=>d.classList.toggle('hidden',d.dataset.i!==b.dataset.i)); });
+  wireSort(root);
+}
+/* αριστερό πλαίσιο για DI: καρτέλες MSR ή ο πίνακας/το γράφημα της ερώτησης */
+function diPane(q){
+  const p=q.passage, di=isDI(q);
+  if(p && Array.isArray(p.paragraphs) && p.paragraphs.length && typeof p.paragraphs[0]==='object') return {id:p.id, tabs:p.paragraphs};
+  if(di && di.kind==='yesno' && di.table) return {id:'q:'+q.id, tabs:[{title:'Table',kind:'table',table:di.table}]};
+  if(di && di.kind==='gi') return {id:'q:'+q.id, tabs:[{title:'Graph',kind:'chart',chart:di.chart}]};
+  return null;
+}
+function renderDIPane(pane){
+  const el=$('passage');
+  if(el.dataset.pid!==pane.id){ el.innerHTML=tabsHTML(pane.tabs,true); el.dataset.pid=pane.id; el.dataset.hl=''; el.scrollTop=0; wireTabs(el); }
+  el.classList.remove('hidden'); $('qa').classList.add('split');
+}
+/* σύνθετη απάντηση: "A|C" (TPA, GI) ή "1|2|1" (Ναι/Όχι) */
+function parts(s){ return s ? String(s).split('|') : []; }
+function nParts(di){ return di.kind==='tpa'?2 : di.kind==='gi'?di.dropdowns.length : di.statements.length; }
+function diWidget(q, chosen, onPick, review){
+  const di=isDI(q), cur=parts(chosen), ans=review?parts(review.answer):null, dis=review?'disabled':'';
+  const st=(i,v)=> !review||review.hidden ? '' : (ans[i]===v ? ' right' : (cur[i]===v ? ' wrong':''));
+  let h='';
+  if(di.kind==='tpa'){
+    h=`<table class="tpa"><thead><tr><th>${rich(di.columns[0])}</th><th>${rich(di.columns[1])}</th><th></th></tr></thead><tbody>`+
+      di.choices.map((c,r)=>`<tr><td><button type="button" class="rad${st(0,LET[r])}" data-p="0" data-v="${LET[r]}" aria-checked="${cur[0]===LET[r]}" aria-label="${esc(plain(di.columns[0]))}: ${esc(plain(c))}" ${dis}></button></td><td><button type="button" class="rad${st(1,LET[r])}" data-p="1" data-v="${LET[r]}" aria-checked="${cur[1]===LET[r]}" aria-label="${esc(plain(di.columns[1]))}: ${esc(plain(c))}" ${dis}></button></td><td class="lbl">${rich(c)}</td></tr>`).join('')+'</tbody></table>';
+  }else if(di.kind==='yesno'){
+    h=`<table class="yn"><thead><tr>${di.labels.map(l=>`<th>${esc(l)}</th>`).join('')}<th></th></tr></thead><tbody>`+
+      di.statements.map((s,i)=>`<tr>${di.labels.map((l,j)=>`<td><button type="button" class="rad${st(i,String(j+1))}" data-p="${i}" data-v="${j+1}" aria-checked="${cur[i]===String(j+1)}" aria-label="${esc(l)}: ${esc(plain(s))}" ${dis}></button></td>`).join('')}<td class="lbl">${rich(s)}</td></tr>`).join('')+'</tbody></table>';
+  }else if(di.kind==='gi'){
+    let k=0;
+    h=`<div class="gitext">`+paras(di.text).replace(/\[\[(\d+)\]\]/g,(m,n)=>{ const i=+n-1, opts=di.dropdowns[i]||[];
+      return `<select class="dd${st(i,cur[i])}" data-p="${i}" ${dis} aria-label="Blank ${n}"><option value="">Select…</option>${opts.map((o,r)=>`<option value="${LET[r]}" ${cur[i]===LET[r]?'selected':''}>${esc(plain(o))}</option>`).join('')}</select>`; })+`</div>`;
+    if(review && !review.hidden) h+=`<p class="mute small">Correct: ${di.dropdowns.map((o,i)=>`[${i+1}] ${esc(plain(o[LET.indexOf(ans[i])]||''))}`).join(' · ')}</p>`;
+  }
+  const box=document.createElement('div'); box.className='diw'; box.innerHTML=h;
+  if(!review){
+    const n=nParts(di), val=cur.slice(); while(val.length<n) val.push('');
+    const emit=()=>onPick(val.every(v=>v)?val.join('|'):null, val.join('|'));
+    box.querySelectorAll('button.rad').forEach(b=>b.onclick=()=>{ const p=+b.dataset.p; val[p]=b.dataset.v;
+      box.querySelectorAll(`button.rad[data-p="${p}"]`).forEach(x=>x.setAttribute('aria-checked',x===b)); emit(); });
+    box.querySelectorAll('select.dd').forEach(s=>s.onchange=()=>{ val[+s.dataset.p]=s.value; emit(); });
+  }
+  return box;
+}
+/* απάντηση σε αναγνώσιμη μορφή */
+function answerText(q, a){
+  const di=isDI(q); if(!di||!a) return a||'';
+  const p=parts(a);
+  if(di.kind==='tpa') return di.columns.map((c,i)=>`${plain(c)}: ${plain(di.choices[LET.indexOf(p[i])]||'?')}`).join('; ');
+  if(di.kind==='gi') return p.map((v,i)=>`[${i+1}] ${plain((di.dropdowns[i]||[])[LET.indexOf(v)]||'?')}`).join('; ');
+  return p.map((v,i)=>`${i+1}. ${di.labels[+v-1]||'?'}`).join('; ');
+}
 
 const S = { me:null, sec:'CR', cat:'', diff:'', mode:'practice', q:null, t0:0,
             practice:null, test:null, timerId:null, clockOffset:0 };
@@ -339,7 +538,7 @@ function renderSetup(){
     $('resumeBtn').onclick = ()=>openTest(ot, Math.max(1, ot.served));
   }
 }
-function secName(id){ return SECTIONS.find(s=>s.id===id)?.name || id; }
+function secName(id){ return SECNAMES[id] || id; }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ S.mode=b.dataset.m; renderSetup(); });
 $('nq').oninput = ()=>{ if(!$('mins').dataset.touched) $('mins').value = Math.max(1, Math.round((+$('nq').value||1)*(MIN_PER_Q[S.sec]||2))); };
 $('mins').oninput = ()=>{ $('mins').dataset.touched='1'; };
@@ -382,24 +581,32 @@ function renderPassage(p, hl){
   }).join('');
   if(p.note) html += `<p class="pnote">${esc(p.note)}</p>`;
   const el=$('passage');
-  const same = el.dataset.pid===p.id && el.dataset.hl===(hl||'');
+  const same = el.dataset.pid===p.id && el.dataset.hl===(hl||'') && !el.querySelector('.dtab');
   if(!same){ const keep = el.dataset.pid===p.id ? el.scrollTop : 0; el.innerHTML=html; el.scrollTop=keep; el.dataset.pid=p.id; el.dataset.hl=hl||''; }
   el.classList.remove('hidden'); $('qa').classList.add('split');
   if(h){ const m=el.querySelector('mark'); if(m) m.scrollIntoView({block:'nearest'}); }
 }
 function renderQuestion(q, chosen, onPick){
-  renderPassage(q.passage, q.highlight);
+  const pane = diPane(q);
+  if(pane) renderDIPane(pane); else { if($('passage').dataset.pid && !q.passage) $('passage').dataset.pid=''; renderPassage(q.passage, q.highlight); }
   $('wm').textContent = `${S.me.code} · ${S.me.name}`;
-  $('stem').innerHTML = paras(q.stem);
-  const letters = Object.keys(q.options).sort();
-  $('opts').innerHTML = letters.map(L=>`<li><button class="opt" type="button" role="radio" data-l="${L}" aria-checked="${L===chosen}"><span class="l">${L}</span><span>${rich(q.options[L])}</span></button></li>`).join('');
-  $('opts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>onPick(b.dataset.l));
+  $('stem').innerHTML = paras(q.stem) + (q.options && q.options._fig ? `<div class="fig">${diChart(q.options._fig)}</div>` : '');
+  $('diw').innerHTML = '';
+  if(isDI(q)){
+    $('opts').innerHTML=''; $('opts').classList.add('hidden');
+    $('diw').appendChild(diWidget(q, chosen, onPick));
+  }else{
+    $('opts').classList.remove('hidden');
+    const letters = optKeys(q.options);
+    $('opts').innerHTML = letters.map(L=>`<li><button class="opt" type="button" role="radio" data-l="${L}" aria-checked="${L===chosen}"><span class="l">${L}</span><span>${rich(q.options[L])}</span></button></li>`).join('');
+    $('opts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>onPick(b.dataset.l));
+  }
   $('expl').classList.add('hidden'); $('quizErr').textContent='';
   if(q.category){ $('qcat').textContent = q.category + (q.difficulty?' · '+q.difficulty:''); $('qcat').classList.remove('hidden'); }
   else $('qcat').classList.add('hidden');
   S.t0 = performance.now();
 }
-function markChoice(L){ $('opts').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked', b.dataset.l===L)); }
+function markChoice(L){ if(isDI(S.q)) return; $('opts').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-checked', b.dataset.l===L)); }
 
 /* ================= PRACTICE ================= */
 async function practiceNext(){
@@ -411,12 +618,12 @@ async function practiceNext(){
   if(!r || r.done) r = await rpc('next_question',{p_code:S.me.code,p_section:P.sec,p_category:P.cat||null,p_difficulty:P.diff||null,p_passage_id:null});
   S.me.used_today = r.used_today;
   P.attempt = r.attempt_id; P.choice = null; P.answered=false; S.q = r.question;
-  P.passage = (P.sec==='RC' && !P.cat && r.question.passage) ? r.question.passage.id : null;
+  P.passage = (((P.sec==='RC' && !P.cat) || P.sec==='DI') && r.question.passage) ? r.question.passage.id : null;
   stopTimer(); $('timer').textContent=''; $('dots').classList.add('hidden');
   const pinfo = r.passage_total ? ` · passage question ${r.passage_index} of ${r.passage_total}` : '';
   $('qpos').textContent = `Practice · ${secName(P.sec)} · question ${P.n+1}${pinfo}${r.repeat?' · (seen before)':''}`;
   $('pbar').style.width = '0';
-  renderQuestion(r.question, null, L=>{ if(P.answered) return; P.choice=L; markChoice(L); $('submitBtn').disabled=false; });
+  renderQuestion(r.question, null, L=>{ if(P.answered) return; P.choice=L; markChoice(L); $('submitBtn').disabled=!L; });
   $('nav').innerHTML = `<button class="btn pri" id="submitBtn" type="button" disabled>${S.me.reveal==='none'?'Submit answer':'Check answer'}</button><span class="sp"></span><button class="btn" id="endBtn" type="button">End session</button>`;
   $('submitBtn').onclick = practiceSubmit;
   $('endBtn').onclick = practiceEnd;
@@ -429,13 +636,14 @@ async function practiceSubmit(){
     const r = await rpc('submit_answer',{p_code:S.me.code,p_attempt_id:P.attempt,p_choice:P.choice,p_time_ms:Math.round(performance.now()-S.t0)});
     P.answered=true; P.n++; if(r.correct) P.right++;
     P.log.push({id:S.q.id, correct:r.correct});
-    $('opts').querySelectorAll('.opt').forEach(b=>{ b.disabled=true;
+    if(isDI(S.q)){ $('diw').innerHTML=''; $('diw').appendChild(diWidget(S.q, r.choice||P.choice, null, {answer:r.answer, hidden:!r.answer})); }
+    else $('opts').querySelectorAll('.opt').forEach(b=>{ b.disabled=true;
       if(r.answer){ if(b.dataset.l===r.answer) b.classList.add('right'); else if(b.dataset.l===r.choice) b.classList.add('wrong'); } });
     if(r.reveal==='none'){
       $('expl').innerHTML = `<h3>Answer recorded.</h3><p class="mute">Your tutor will go through the solutions with you.</p>`;
       $('qpos').textContent += ` · answered ${P.n}`;
     }else{
-      $('expl').innerHTML = `<h3 class="${r.correct?'ok':'bad'}">${r.correct?'Correct.':'Not quite.'} The answer is ${r.answer}.</h3>` +
+      $('expl').innerHTML = `<h3 class="${r.correct?'ok':'bad'}">${r.correct?'Correct.':'Not quite.'} The answer is ${esc(answerText(S.q, r.answer))}.</h3>` +
         (r.explanation ? paras(r.explanation) : `<p class="mute">Explanations are available from your tutor.</p>`);
       $('qpos').textContent += ` · session ${P.right}/${P.n}`;
     }
@@ -461,7 +669,7 @@ function practiceEnd(){
 /* ================= TEST ================= */
 async function openTest(t, index){
   S.practice=null;
-  S.test = {id:t.id, n:t.n, deadline:t.deadline_ms, cur:index, served:Math.max(t.served||0,0), answers:{}, flags:{}, finished:false};
+  S.test = {id:t.id, n:t.n, deadline:t.deadline_ms, cur:index, served:Math.max(t.served||0,0), answers:{}, partial:{}, flags:{}, finished:false};
   startTimer();
   await testGo(index);
 }
@@ -479,7 +687,9 @@ async function testGo(i){
   const pinfo = r.passage_total ? ` · passage question ${r.passage_index} of ${r.passage_total}` : '';
   $('qpos').textContent = `Question ${i} of ${T.n}${pinfo}`;
   $('pbar').style.width = (100*(i-1)/T.n)+'%';
-  renderQuestion(r.question, T.answers[i]||null, async L=>{
+  renderQuestion(r.question, T.answers[i]||T.partial[i]||null, async (L, partial)=>{
+    if(partial!==undefined) T.partial[i]=partial;
+    if(!L) return;
     markChoice(L); const prev=T.answers[i]; T.answers[i]=L; renderDots();
     try{ await rpc('test_answer',{p_code:S.me.code,p_attempt_id:T.attempt,p_choice:L,p_time_ms:Math.round(performance.now()-S.t0)}); S.t0=performance.now(); }
     catch(e){ T.answers[i]=prev; markChoice(prev); renderDots(); $('quizErr').textContent=e.message; if(/Time is up/.test(e.message)) testFinish(); }
@@ -542,21 +752,27 @@ function showResults(r){
     <p style="margin-top:28px"><button class="btn pri" type="button" id="backHome">Back to home</button></p>`;
   $('ritems').innerHTML = r.items.map((it,k)=>`<div class="ritem"><button type="button" data-k="${k}" aria-expanded="false">
       <span class="num">${it.i}</span><span class="st">${esc(plain(it.stem))}</span>
-      <span class="res ${hidden?'':(it.correct?'ok':'bad')}">${!it.choice ? 'Unanswered' : hidden ? 'Your answer: '+it.choice : (it.correct?'Correct':'Wrong ('+it.choice+')')}</span></button>
+      <span class="res ${hidden?'':(it.correct?'ok':'bad')}">${!it.choice ? 'Unanswered' : hidden ? 'Your answer: '+(isDI(it)?'given':it.choice) : (it.correct?'Correct':(isDI(it)?'Wrong':'Wrong ('+it.choice+')'))}</span></button>
       <div class="body hidden"></div></div>`).join('');
   $('ritems').querySelectorAll('.ritem>button').forEach(b=>b.onclick=()=>{
     const it=r.items[+b.dataset.k], body=b.nextElementSibling, open=b.getAttribute('aria-expanded')==='true';
     b.setAttribute('aria-expanded', !open); body.classList.toggle('hidden', open);
     if(!open && !body.innerHTML){
       let ph='';
-      if(it.passage_id && r.passages[it.passage_id]){
+      const ip = it.passage_id && r.passages[it.passage_id] ? {id:it.passage_id, ...r.passages[it.passage_id]} : null;
+      const dp = diPane({...it, passage: ip});
+      if(dp){ ph = `<details class="ps" open><summary>${dp.tabs.length>1?'Show sources':'Show data'}</summary><div class="passage">${tabsHTML(dp.tabs,false)}</div></details>`; }
+      else if(it.passage_id && r.passages[it.passage_id]){
         const p=r.passages[it.passage_id], h=(p.highlights||[]).find(x=>x.id===it.highlight);
         ph = `<details class="ps"><summary>Show passage</summary><div class="passage">${p.paragraphs.map(t=>{let s=esc(t); if(h){const ht=esc(h.text); s=s.replace(ht,'<mark>'+ht+'</mark>');} return '<p>'+s+'</p>';}).join('')}</div></details>`;
       }
       const cls = L => hidden ? '' : (L===it.answer?'right':(L===it.choice?'wrong':''));
-      body.innerHTML = ph + `<div class="stem">${paras(it.stem)}</div><ul class="opts">${Object.keys(it.options).sort().map(L=>
-        `<li><div class="opt ${cls(L)}" ${hidden&&L===it.choice?'aria-checked="true"':''}><span class="l">${L}</span><span>${rich(it.options[L])}</span></div></li>`).join('')}</ul>` +
-        (hidden ? '' : `<div class="expl"><h3>Answer: ${it.answer}${it.category?` · ${esc(it.category)}`:''}${it.difficulty?' · '+it.difficulty:''}</h3>${it.explanation?paras(it.explanation):'<p class="mute">Explanation available from your tutor.</p>'}</div>`);
+      body.innerHTML = ph + `<div class="stem">${paras(it.stem)}${it.options && it.options._fig ? `<div class="fig">${diChart(it.options._fig)}</div>` : ''}</div>` +
+        (isDI(it) ? '<div class="rdiw"></div>' : `<ul class="opts">${optKeys(it.options).map(L=>
+        `<li><div class="opt ${cls(L)}" ${hidden&&L===it.choice?'aria-checked="true"':''}><span class="l">${L}</span><span>${rich(it.options[L])}</span></div></li>`).join('')}</ul>`) +
+        (hidden ? '' : `<div class="expl"><h3>Answer: ${esc(answerText(it, it.answer))}${it.category?` · ${esc(it.category)}`:''}${it.difficulty?' · '+it.difficulty:''}</h3>${it.explanation?paras(it.explanation):'<p class="mute">Explanation available from your tutor.</p>'}</div>`);
+      if(isDI(it)) body.querySelector('.rdiw').appendChild(diWidget(it, it.choice, null, {answer:it.answer, hidden:hidden}));
+      body.querySelectorAll('.passage').forEach(wireTabs);
     }
   });
   $('backHome').onclick = refreshMe;
@@ -567,7 +783,7 @@ function showResults(r){
 document.addEventListener('keydown', e=>{
   if($('quiz').classList.contains('hidden') || e.target.tagName==='INPUT') return;
   const k=e.key.toUpperCase();
-  if(/^[A-E]$/.test(k)){ const b=$('opts').querySelector(`.opt[data-l="${k}"]`); if(b && !b.disabled) b.click(); }
+  if(/^[A-E]$/.test(k) && !isDI(S.q)){ const b=$('opts').querySelector(`.opt[data-l="${k}"]`); if(b && !b.disabled) b.click(); }
   if(e.key==='Enter'){ const b=$('submitBtn')&&!$('submitBtn').disabled?$('submitBtn'):$('nextBtn'); if(b && !b.disabled){ e.preventDefault(); b.click(); } }
 });
 const saved = store.get('gmat_code');
